@@ -89,14 +89,21 @@ CREATE TABLE IF NOT EXISTS student_course (
         ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB COMMENT='学生选课关联表';
 
--- 选课人数自动维护触发器 (增/删/改选课记录时同步 course.enrolled_count)
+-- 选课人数自动维护 + 成绩记录自动生成 (增/删/改选课记录时同步)
 CREATE TRIGGER trg_sc_insert AFTER INSERT ON student_course
 FOR EACH ROW
+BEGIN
     UPDATE course SET enrolled_count = enrolled_count + 1 WHERE id = NEW.course_id;
+    INSERT IGNORE INTO score (student_id, course_id, exam_type, score_value)
+    VALUES (NEW.student_id, NEW.course_id, '期末', NULL);
+END;
 
 CREATE TRIGGER trg_sc_delete AFTER DELETE ON student_course
 FOR EACH ROW
+BEGIN
     UPDATE course SET enrolled_count = enrolled_count - 1 WHERE id = OLD.course_id;
+    DELETE FROM score WHERE student_id = OLD.student_id AND course_id = OLD.course_id;
+END;
 
 CREATE TRIGGER trg_sc_update AFTER UPDATE ON student_course
 FOR EACH ROW
@@ -178,6 +185,9 @@ INSERT INTO sys_user (username, password, real_name, role, ref_id, status) VALUE
     ('admin',
      SHA2('admin123', 256),    '系统管理员', 'admin',   NULL, 1),
     ('teacher',
-     SHA2('teacher123', 256),  '张伟',       'teacher', 1,    1),
-    ('student',
-     SHA2('student123', 256),  '王小明',     'student', 1,    1);
+     SHA2('teacher123', 256),  '张伟',       'teacher', 1,    1);
+
+-- 学生账号: 用户名=学号, 密码统一 123456, 与 student.id 关联
+INSERT IGNORE INTO sys_user (username, password, real_name, role, ref_id, status)
+SELECT s.student_no, SHA2('123456', 256), s.name, 'student', s.id, 1
+FROM student s;

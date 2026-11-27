@@ -2,44 +2,53 @@ cmake_minimum_required(VERSION 3.16)
 
 project(stude VERSION 0.1 LANGUAGES CXX)
 
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_AUTOMOC ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick)
+find_package(Qt6 REQUIRED COMPONENTS Widgets Sql)
 
-qt_standard_project_setup(REQUIRES 6.10)
+qt_standard_project_setup()
 
-# Content of downloaded design from Figma to Qt or similar
-if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/importedcontent/CMakeLists.txt")
-    add_subdirectory(${CMAKE_CURRENT_LIST_DIR}/importedcontent)
-endif()
-
+# ---- 源码按分层组织: core / models / services / ui ----
 qt_add_executable(appstude
-    main.cpp
+    src/main.cpp
+    src/core/DatabaseManager.cpp
+    src/services/UserService.cpp
+    src/services/StudentService.cpp
+    src/services/ScoreService.cpp
+    src/services/TeacherService.cpp
+    src/services/CourseService.cpp
+    src/services/EnrollmentService.cpp
+    src/services/UserManageService.cpp
+    src/ui/login/LoginDialog.cpp
+    src/ui/main/MainWindow.cpp
+    src/ui/student/StudentDialog.cpp
+    src/ui/student/StudentManagementWidget.cpp
+    src/ui/score/ScoreEditDialog.cpp
+    src/ui/score/ScoreManagementWidget.cpp
+    src/ui/teacher/TeacherDialog.cpp
+    src/ui/teacher/TeacherManagementWidget.cpp
+    src/ui/course/CourseDialog.cpp
+    src/ui/course/CourseManagementWidget.cpp
+    src/ui/enroll/EnrollmentDialog.cpp
+    src/ui/enroll/EnrollmentManagementWidget.cpp
+    src/ui/user/UserDialog.cpp
+    src/ui/user/UserManagementWidget.cpp
+    src/ui/common/PaginationBar.cpp
 )
 
-qt_add_qml_module(appstude
-    URI stude
-    QML_FILES
-    Main.qml
+target_include_directories(appstude PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+
+target_link_libraries(appstude PRIVATE
+    Qt6::Widgets
+    Qt6::Sql
 )
 
-# Qt for iOS sets MACOSX_BUNDLE_GUI_IDENTIFIER automatically since Qt 6.1.
-# If you are developing for iOS or macOS you should consider setting an
-# explicit, fixed bundle identifier manually though.
 set_target_properties(appstude PROPERTIES
-    #    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appstude
-    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
-    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
-    MACOSX_BUNDLE TRUE
     WIN32_EXECUTABLE TRUE
 )
 
-target_link_libraries(appstude
-    PRIVATE Qt6::Quick
-)
-
 install(TARGETS appstude
-    BUNDLE DESTINATION .
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
