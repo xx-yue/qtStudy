@@ -166,3 +166,42 @@ bool ScoreService::updateValue(int scoreId, bool hasValue, double value,
     q.addBindValue(scoreId);
     return execAndCheck(&q, QStringLiteral("保存成绩"), error);
 }
+
+QList<ScoreRecord> ScoreService::failList(int courseId, QString *error)
+{
+    QList<ScoreRecord> result;
+    QSqlQuery q(DatabaseManager::instance().database());
+    q.prepare(QStringLiteral(
+        "SELECT sc.id, sc.student_id, sc.course_id, "
+        "       s.student_no, s.name, cl.class_name, "
+        "       c.course_no, c.course_name, sc.exam_type, "
+        "       sc.score_value, sc.exam_date "
+        "FROM score sc "
+        "JOIN student s ON s.id = sc.student_id "
+        "JOIN course c ON c.id = sc.course_id "
+        "LEFT JOIN class cl ON cl.id = s.class_id "
+        "WHERE sc.course_id = ? AND sc.score_value IS NOT NULL "
+        "      AND sc.score_value < 60 "
+        "ORDER BY sc.score_value"));
+    q.addBindValue(courseId);
+    if (!execAndCheck(&q, QStringLiteral("查询不及格名单"), error))
+        return result;
+
+    while (q.next()) {
+        ScoreRecord r;
+        r.id          = q.value(0).toInt();
+        r.studentId   = q.value(1).toInt();
+        r.courseId    = q.value(2).toInt();
+        r.studentNo   = q.value(3).toString();
+        r.studentName = q.value(4).toString();
+        r.className   = q.value(5).toString();
+        r.courseNo    = q.value(6).toString();
+        r.courseName  = q.value(7).toString();
+        r.examType    = q.value(8).toString();
+        r.hasValue    = true;
+        r.value       = q.value(9).toDouble();
+        r.examDate    = q.value(10).toDate();
+        result.append(r);
+    }
+    return result;
+}

@@ -157,3 +157,55 @@ bool EnrollmentService::withdraw(int scId, QString *error)
     q.addBindValue(scId);
     return execAndCheck(&q, QStringLiteral("退课"), error);
 }
+
+QList<MyCourseRecord> EnrollmentService::myCourses(int studentId,
+                                                   int page, int pageSize,
+                                                   int *total, QString *error)
+{
+    QList<MyCourseRecord> result;
+    QSqlDatabase db = DatabaseManager::instance().database();
+
+    QSqlQuery countQuery(db);
+    countQuery.prepare(QStringLiteral(
+        "SELECT COUNT(*) FROM student_course WHERE student_id = ?"));
+    countQuery.addBindValue(studentId);
+    if (!execAndCheck(&countQuery, QStringLiteral("统计我的选课总数"), error))
+        return result;
+    if (total)
+        *total = countQuery.next() ? countQuery.value(0).toInt() : 0;
+
+    QSqlQuery dataQuery(db);
+    dataQuery.prepare(QStringLiteral(
+        "SELECT sc.id, c.course_no, c.course_name, "
+        "       IFNULL(t.name, '未分配'), c.semester, c.credit, c.hours, "
+        "       sc.select_date, "
+        "       (SELECT score_value FROM score s WHERE s.student_id = sc.student_id "
+        "        AND s.course_id = sc.course_id AND s.exam_type = '期末') "
+        "FROM student_course sc "
+        "JOIN course c ON c.id = sc.course_id "
+        "LEFT JOIN teacher t ON t.id = c.teacher_id "
+        "WHERE sc.student_id = ? ORDER BY c.course_no LIMIT ? OFFSET ?"));
+    dataQuery.addBindValue(studentId);
+    dataQuery.addBindValue(pageSize);
+    dataQuery.addBindValue((page - 1) * pageSize);
+    if (!execAndCheck(&dataQuery, QStringLiteral("查询我的选课"), error))
+        return result;
+
+    while (dataQuery.next()) {
+        MyCourseRecord r;
+        r.scId        = dataQuery.value(0).toInt();
+        r.courseNo    = dataQuery.value(1).toString();
+        r.courseName  = dataQuery.value(2).toString();
+        r.teacherName = dataQuery.value(3).toString();
+        r.semester    = dataQuery.value(4).toString();
+        r.credit      = dataQuery.value(5).toDouble();
+        r.hours       = dataQuery.value(6).toInt();
+        r.selectDate  = dataQuery.value(7).toDate();
+        if (!dataQuery.value(8).isNull()) {
+            r.hasScore = true;
+            r.score = dataQuery.value(8).toDouble();
+        }
+        result.append(r);
+    }
+    return result;
+}

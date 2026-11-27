@@ -29,10 +29,13 @@ qt_add_executable(appstude
     src/ui/score/ScoreManagementWidget.cpp
     src/ui/teacher/TeacherDialog.cpp
     src/ui/teacher/TeacherManagementWidget.cpp
+    src/ui/teacher/MyCoursesWidget.cpp
+    src/ui/teacher/CourseDetailDialog.cpp
     src/ui/course/CourseDialog.cpp
     src/ui/course/CourseManagementWidget.cpp
     src/ui/enroll/EnrollmentDialog.cpp
     src/ui/enroll/EnrollmentManagementWidget.cpp
+    src/ui/enroll/MyEnrollmentsWidget.cpp
     src/ui/user/UserDialog.cpp
     src/ui/user/UserManagementWidget.cpp
     src/ui/common/PaginationBar.cpp

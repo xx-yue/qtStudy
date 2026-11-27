@@ -36,4 +36,7 @@ public:
     /// 录入/修改成绩; hasValue=false 表示清空成绩恢复"待录入"
     static bool updateValue(int scoreId, bool hasValue, double value,
                             const QDate &examDate, QString *error);
+
+    /// 某课程的不及格名单 (<60 分, 含期中/期末/补考所有类型)
+    static QList<ScoreRecord> failList(int courseId, QString *error);
 };

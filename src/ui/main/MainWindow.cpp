@@ -9,8 +9,10 @@
 #include "ui/student/StudentManagementWidget.h"
 #include "ui/score/ScoreManagementWidget.h"
 #include "ui/teacher/TeacherManagementWidget.h"
+#include "ui/teacher/MyCoursesWidget.h"
 #include "ui/course/CourseManagementWidget.h"
 #include "ui/enroll/EnrollmentManagementWidget.h"
+#include "ui/enroll/MyEnrollmentsWidget.h"
 #include "ui/user/UserManagementWidget.h"
 #include "models/SysUser.h"
 
@@ -90,10 +92,14 @@ void MainWindow::setupModules()
                 m_stack->addWidget(new ScoreManagementWidget(m_user, this));
             } else if (mod.name == QStringLiteral("教师管理")) {
                 m_stack->addWidget(new TeacherManagementWidget(this));
+            } else if (mod.name == QStringLiteral("我的课程")) {
+                m_stack->addWidget(new MyCoursesWidget(m_user, this));
             } else if (mod.name == QStringLiteral("课程管理")) {
                 m_stack->addWidget(new CourseManagementWidget(this));
             } else if (mod.name == QStringLiteral("选课管理")) {
                 m_stack->addWidget(new EnrollmentManagementWidget(this));
+            } else if (mod.name == QStringLiteral("我的选课")) {
+                m_stack->addWidget(new MyEnrollmentsWidget(m_user, this));
             } else if (mod.name == QStringLiteral("用户管理")) {
                 SysUserRecord current;
                 current.id        = m_user.id;

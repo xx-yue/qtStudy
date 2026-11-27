@@ -22,6 +22,21 @@ struct EnrollmentRecord
     QDate selectDate;
 };
 
+/// 学生端"我的选课"记录 (课程信息 + 期末成绩)
+struct MyCourseRecord
+{
+    int scId = 0;           ///< student_course.id
+    QString courseNo;
+    QString courseName;
+    QString teacherName;    ///< 授课教师
+    QString semester;
+    double credit = 0;
+    int hours = 0;
+    QDate selectDate;
+    bool hasScore = false;  ///< 期末成绩是否已录入
+    double score = 0;
+};
+
 class EnrollmentService
 {
 public:
@@ -43,4 +58,9 @@ public:
 
     /// 退课 (scId = student_course.id)
     static bool withdraw(int scId, QString *error);
+
+    /// 学生端: 查询某学生的选课课程列表 (含授课教师与期末成绩)
+    static QList<MyCourseRecord> myCourses(int studentId,
+                                           int page, int pageSize,
+                                           int *total, QString *error);
 };

@@ -191,3 +191,9 @@ INSERT INTO sys_user (username, password, real_name, role, ref_id, status) VALUE
 INSERT IGNORE INTO sys_user (username, password, real_name, role, ref_id, status)
 SELECT s.student_no, SHA2('123456', 256), s.name, 'student', s.id, 1
 FROM student s;
+
+-- 教师账号: 用户名=工号, 密码统一 123456, 与 teacher.id 关联
+-- (种子里的 teacher 账号保留, 与工号账号功能等价)
+INSERT IGNORE INTO sys_user (username, password, real_name, role, ref_id, status)
+SELECT t.teacher_no, SHA2('123456', 256), t.name, 'teacher', t.id, 1
+FROM teacher t;
