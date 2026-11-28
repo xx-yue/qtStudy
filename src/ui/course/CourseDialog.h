@@ -17,7 +17,9 @@ class CourseDialog : public QDialog
     Q_OBJECT
 
 public:
-    explicit CourseDialog(const Course &course, QWidget *parent = nullptr);
+    /// fixedTeacherId > 0 时锁定授课教师为该教师 (教师端创建自己的课程), admin 传 0
+    explicit CourseDialog(const Course &course, int fixedTeacherId = 0,
+                          QWidget *parent = nullptr);
 
     Course course() const { return m_course; }
 
@@ -26,6 +28,7 @@ private slots:
 
 private:
     Course m_course;
+    int m_fixedTeacherId = 0;
 
     QLineEdit *m_noEdit;
     QLineEdit *m_nameEdit;
@@ -33,4 +36,5 @@ private:
     QSpinBox *m_hoursSpin;
     QComboBox *m_teacherCombo;    ///< userData = teacherId, 第一项 "未分配"(0)
     QLineEdit *m_semesterEdit;
+    QSpinBox *m_capacitySpin;     ///< 课程容量
 };

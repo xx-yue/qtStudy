@@ -37,6 +37,7 @@ Course readRow(QSqlQuery &q)
     c.teacherName   = q.value(6).toString();
     c.semester      = q.value(7).toString();
     c.enrolledCount = q.value(8).toInt();
+    c.capacity      = q.value(9).toInt();
     return c;
 }
 
@@ -70,7 +71,7 @@ QList<Course> CourseService::query(const QString &keyword,
     dataQuery.prepare(QStringLiteral(
         "SELECT c.id, c.course_no, c.course_name, c.credit, c.hours, "
         "       IFNULL(c.teacher_id, 0), IFNULL(t.name, '未分配'), "
-        "       c.semester, c.enrolled_count "
+        "       c.semester, c.enrolled_count, c.capacity "
         "FROM course c LEFT JOIN teacher t ON t.id = c.teacher_id") + whereSql +
         QStringLiteral(" ORDER BY c.course_no LIMIT ? OFFSET ?"));
     for (const QVariant &v : binds)
@@ -105,7 +106,7 @@ QList<Course> CourseService::queryByTeacher(int teacherId,
     dataQuery.prepare(QStringLiteral(
         "SELECT c.id, c.course_no, c.course_name, c.credit, c.hours, "
         "       IFNULL(c.teacher_id, 0), IFNULL(t.name, '未分配'), "
-        "       c.semester, c.enrolled_count "
+        "       c.semester, c.enrolled_count, c.capacity "
         "FROM course c LEFT JOIN teacher t ON t.id = c.teacher_id "
         "WHERE c.teacher_id = ? ORDER BY c.course_no LIMIT ? OFFSET ?"));
     dataQuery.addBindValue(teacherId);
@@ -139,7 +140,7 @@ QList<CourseStat> CourseService::queryByTeacherWithStats(int teacherId,
     dataQuery.prepare(QStringLiteral(
         "SELECT c.id, c.course_no, c.course_name, c.credit, c.hours, "
         "       IFNULL(c.teacher_id, 0), IFNULL(t.name, '未分配'), "
-        "       c.semester, c.enrolled_count, "
+        "       c.semester, c.enrolled_count, c.capacity, "
         "       (SELECT ROUND(AVG(sc.score_value), 1) FROM score sc "
         "        WHERE sc.course_id = c.id AND sc.score_value IS NOT NULL), "
         "       (SELECT COUNT(*) FROM score sc WHERE sc.course_id = c.id "
@@ -163,10 +164,11 @@ QList<CourseStat> CourseService::queryByTeacherWithStats(int teacherId,
         stat.course.teacherName   = dataQuery.value(6).toString();
         stat.course.semester      = dataQuery.value(7).toString();
         stat.course.enrolledCount = dataQuery.value(8).toInt();
-        if (!dataQuery.value(9).isNull()) {
-            stat.avgScore = dataQuery.value(9).toDouble();
+        stat.course.capacity      = dataQuery.value(9).toInt();
+        if (!dataQuery.value(10).isNull()) {
+            stat.avgScore = dataQuery.value(10).toDouble();
         }
-        stat.failCount = dataQuery.value(10).toInt();
+        stat.failCount = dataQuery.value(11).toInt();
         result.append(stat);
     }
     return result;
@@ -176,14 +178,15 @@ bool CourseService::add(const Course &c, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
     q.prepare(QStringLiteral(
-        "INSERT INTO course (course_no, course_name, credit, hours, teacher_id, semester) "
-        "VALUES (?, ?, ?, ?, ?, ?)"));
+        "INSERT INTO course (course_no, course_name, credit, hours, teacher_id, semester, capacity) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?)"));
     q.addBindValue(c.courseNo);
     q.addBindValue(c.courseName);
     q.addBindValue(c.credit);
     q.addBindValue(c.hours);
     q.addBindValue(c.teacherId > 0 ? QVariant(c.teacherId) : QVariant());
     q.addBindValue(c.semester);
+    q.addBindValue(c.capacity);
     if (!execAndCheck(&q, QStringLiteral("新增课程"), error)) {
         if (error)
             *error = friendlyError(QStringLiteral("新增课程"), q.lastError());
@@ -197,13 +200,14 @@ bool CourseService::update(const Course &c, QString *error)
     QSqlQuery q(DatabaseManager::instance().database());
     q.prepare(QStringLiteral(
         "UPDATE course SET course_no = ?, course_name = ?, credit = ?, hours = ?, "
-        "teacher_id = ?, semester = ? WHERE id = ?"));
+        "teacher_id = ?, semester = ?, capacity = ? WHERE id = ?"));
     q.addBindValue(c.courseNo);
     q.addBindValue(c.courseName);
     q.addBindValue(c.credit);
     q.addBindValue(c.hours);
     q.addBindValue(c.teacherId > 0 ? QVariant(c.teacherId) : QVariant());
     q.addBindValue(c.semester);
+    q.addBindValue(c.capacity);
     q.addBindValue(c.id);
     if (!execAndCheck(&q, QStringLiteral("更新课程"), error)) {
         if (error)

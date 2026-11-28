@@ -16,4 +16,5 @@ struct Course
     QString teacherName;    ///< 仅展示
     QString semester;       ///< 开课学期
     int enrolledCount = 0;  ///< 选课人数（触发器维护）
+    int capacity = 30;      ///< 课程容量(最大选课人数)
 };

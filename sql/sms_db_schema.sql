@@ -67,6 +67,7 @@ CREATE TABLE IF NOT EXISTS course (
     teacher_id  INT UNSIGNED COMMENT '授课教师',
     semester    VARCHAR(20)  DEFAULT '' COMMENT '开课学期, 如 2026-2027-1',
     enrolled_count INT UNSIGNED NOT NULL DEFAULT 0 COMMENT '选课人数, 由触发器自动维护',
+    capacity    INT UNSIGNED NOT NULL DEFAULT 30 COMMENT '课程容量(最大选课人数)',
     PRIMARY KEY (id),
     UNIQUE KEY uk_course_no (course_no),
     CONSTRAINT fk_course_teacher FOREIGN KEY (teacher_id) REFERENCES teacher (id)

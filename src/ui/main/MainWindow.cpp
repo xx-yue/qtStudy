@@ -13,6 +13,7 @@
 #include "ui/course/CourseManagementWidget.h"
 #include "ui/enroll/EnrollmentManagementWidget.h"
 #include "ui/enroll/MyEnrollmentsWidget.h"
+#include "ui/enroll/CourseGrabWidget.h"
 #include "ui/user/UserManagementWidget.h"
 #include "models/SysUser.h"
 
@@ -76,6 +77,7 @@ void MainWindow::setupModules()
         { QStringLiteral("用户管理"),   "admin"   },
         { QStringLiteral("我的课程"),   "teacher" },
         { QStringLiteral("成绩录入"),   "teacher" },
+        { QStringLiteral("选课中心"),   "student" },
         { QStringLiteral("我的选课"),   "student" },
         { QStringLiteral("我的成绩"),   "student" },
     };
@@ -98,6 +100,8 @@ void MainWindow::setupModules()
                 m_stack->addWidget(new CourseManagementWidget(this));
             } else if (mod.name == QStringLiteral("选课管理")) {
                 m_stack->addWidget(new EnrollmentManagementWidget(this));
+            } else if (mod.name == QStringLiteral("选课中心")) {
+                m_stack->addWidget(new CourseGrabWidget(m_user, this));
             } else if (mod.name == QStringLiteral("我的选课")) {
                 m_stack->addWidget(new MyEnrollmentsWidget(m_user, this));
             } else if (mod.name == QStringLiteral("用户管理")) {

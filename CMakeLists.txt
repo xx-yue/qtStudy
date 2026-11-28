@@ -36,6 +36,7 @@ qt_add_executable(appstude
     src/ui/enroll/EnrollmentDialog.cpp
     src/ui/enroll/EnrollmentManagementWidget.cpp
     src/ui/enroll/MyEnrollmentsWidget.cpp
+    src/ui/enroll/CourseGrabWidget.cpp
     src/ui/user/UserDialog.cpp
     src/ui/user/UserManagementWidget.cpp
     src/ui/common/PaginationBar.cpp

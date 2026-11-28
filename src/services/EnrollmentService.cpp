@@ -135,19 +135,8 @@ QList<Student> EnrollmentService::notEnrolledList(int courseId,
 
 bool EnrollmentService::enroll(int studentId, int courseId, QString *error)
 {
-    QSqlQuery q(DatabaseManager::instance().database());
-    q.prepare(QStringLiteral(
-        "INSERT INTO student_course (student_id, course_id, select_date) "
-        "VALUES (?, ?, CURDATE())"));
-    q.addBindValue(studentId);
-    q.addBindValue(courseId);
-    if (!execAndCheck(&q, QStringLiteral("选课"), error)) {
-        if (error && q.lastError().text().contains(QLatin1String("Duplicate")))
-            *error = QStringLiteral("该学生已选修此课程，请勿重复选课");
-        return false;
-    }
-    // 触发器已联动: enrolled_count +1, 自动生成"期末/NULL"成绩记录
-    return true;
+    // 管理端手动选课同样走事务抢课逻辑, 保证容量约束
+    return grabCourse(studentId, courseId, error);
 }
 
 bool EnrollmentService::withdraw(int scId, QString *error)
@@ -156,6 +145,105 @@ bool EnrollmentService::withdraw(int scId, QString *error)
     q.prepare(QStringLiteral("DELETE FROM student_course WHERE id = ?"));
     q.addBindValue(scId);
     return execAndCheck(&q, QStringLiteral("退课"), error);
+}
+
+QList<GrabCourseRecord> EnrollmentService::availableCourses(int studentId,
+                                                            int page, int pageSize,
+                                                            int *total, QString *error)
+{
+    QList<GrabCourseRecord> result;
+    QSqlDatabase db = DatabaseManager::instance().database();
+
+    QSqlQuery countQuery(db);
+    countQuery.prepare(QStringLiteral("SELECT COUNT(*) FROM course"));
+    if (!execAndCheck(&countQuery, QStringLiteral("统计课程总数"), error))
+        return result;
+    if (total)
+        *total = countQuery.next() ? countQuery.value(0).toInt() : 0;
+
+    QSqlQuery dataQuery(db);
+    dataQuery.prepare(QStringLiteral(
+        "SELECT c.id, c.course_no, c.course_name, "
+        "       IFNULL(t.name, '未分配'), c.credit, c.hours, "
+        "       c.capacity, c.enrolled_count, "
+        "       EXISTS(SELECT 1 FROM student_course sc "
+        "              WHERE sc.student_id = ? AND sc.course_id = c.id) "
+        "FROM course c LEFT JOIN teacher t ON t.id = c.teacher_id "
+        "ORDER BY c.course_no LIMIT ? OFFSET ?"));
+    dataQuery.addBindValue(studentId);
+    dataQuery.addBindValue(pageSize);
+    dataQuery.addBindValue((page - 1) * pageSize);
+    if (!execAndCheck(&dataQuery, QStringLiteral("查询选课中心"), error))
+        return result;
+
+    while (dataQuery.next()) {
+        GrabCourseRecord r;
+        r.courseId      = dataQuery.value(0).toInt();
+        r.courseNo      = dataQuery.value(1).toString();
+        r.courseName    = dataQuery.value(2).toString();
+        r.teacherName   = dataQuery.value(3).toString();
+        r.credit        = dataQuery.value(4).toDouble();
+        r.hours         = dataQuery.value(5).toInt();
+        r.capacity      = dataQuery.value(6).toInt();
+        r.enrolledCount = dataQuery.value(7).toInt();
+        r.selected      = dataQuery.value(8).toInt() == 1;
+        result.append(r);
+    }
+    return result;
+}
+
+bool EnrollmentService::grabCourse(int studentId, int courseId, QString *error)
+{
+    QSqlDatabase db = DatabaseManager::instance().database();
+    if (!db.transaction()) {
+        if (error)
+            *error = QStringLiteral("无法开启数据库事务, 抢课失败");
+        return false;
+    }
+
+    QSqlQuery q(db);
+
+    // 1. 锁定课程行: 同一门课的并发抢课在此处串行排队
+    q.prepare(QStringLiteral(
+        "SELECT enrolled_count, capacity FROM course WHERE id = ? FOR UPDATE"));
+    q.addBindValue(courseId);
+    if (!execAndCheck(&q, QStringLiteral("锁定课程"), error) || !q.next()) {
+        db.rollback();
+        if (error && error->isEmpty())
+            *error = QStringLiteral("课程不存在");
+        return false;
+    }
+    const int count = q.value(0).toInt();
+    const int capacity = q.value(1).toInt();
+    if (count >= capacity) {
+        db.rollback();
+        if (error)
+            *error = QStringLiteral("手慢了! 该课程人数已满 (%1/%2)")
+                         .arg(count).arg(capacity);
+        return false;
+    }
+
+    // 2. 插入选课记录 (事务内触发器联动: 人数 +1, 自动生成待录入成绩)
+    q.prepare(QStringLiteral(
+        "INSERT INTO student_course (student_id, course_id, select_date) "
+        "VALUES (?, ?, CURDATE())"));
+    q.addBindValue(studentId);
+    q.addBindValue(courseId);
+    if (!execAndCheck(&q, QStringLiteral("选课"), error)) {
+        db.rollback();
+        if (error && q.lastError().text().contains(QLatin1String("Duplicate")))
+            *error = QStringLiteral("您已选修该课程, 请勿重复抢课");
+        return false;
+    }
+
+    // 3. 提交事务, 释放行锁
+    if (!db.commit()) {
+        db.rollback();
+        if (error)
+            *error = QStringLiteral("事务提交失败, 抢课未生效");
+        return false;
+    }
+    return true;
 }
 
 QList<MyCourseRecord> EnrollmentService::myCourses(int studentId,

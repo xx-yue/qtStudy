@@ -45,11 +45,11 @@ CourseManagementWidget::CourseManagementWidget(QWidget *parent)
     actionLayout->addStretch();
 
     // ---- 表格 ----
-    m_model = new QStandardItemModel(0, 7, this);
+    m_model = new QStandardItemModel(0, 8, this);
     m_model->setHorizontalHeaderLabels({
         QStringLiteral("编号"), QStringLiteral("课程名称"), QStringLiteral("学分"),
         QStringLiteral("学时"), QStringLiteral("授课教师"), QStringLiteral("学期"),
-        QStringLiteral("选课人数")});
+        QStringLiteral("容量"), QStringLiteral("选课人数")});
     m_table = new QTableView(this);
     m_table->setModel(m_model);
     m_table->setEditTriggers(QAbstractItemView::NoEditTriggers);
@@ -107,7 +107,8 @@ void CourseManagementWidget::refresh()
         for (const QString &text : {c.courseNo, c.courseName,
                                     QString::number(c.credit, 'f', 1),
                                     QString::number(c.hours), c.teacherName,
-                                    c.semester, QString::number(c.enrolledCount)}) {
+                                    c.semester, QString::number(c.capacity),
+                                    QString::number(c.enrolledCount)}) {
             auto *item = new QStandardItem(text);
             item->setTextAlignment(Qt::AlignCenter);
             row << item;
@@ -144,7 +145,7 @@ void CourseManagementWidget::onResetClicked()
 
 void CourseManagementWidget::onAddClicked()
 {
-    CourseDialog dialog(Course(), this);
+    CourseDialog dialog(Course(), 0, this);
     if (dialog.exec() != QDialog::Accepted)
         return;
     QString error;
@@ -168,14 +169,15 @@ void CourseManagementWidget::onEditClicked()
     c.hours       = m_model->item(row, 3)->text().toInt();
     c.teacherName = m_model->item(row, 4)->text();
     c.semester    = m_model->item(row, 5)->text();
-    c.enrolledCount = m_model->item(row, 6)->text().toInt();
+    c.capacity    = m_model->item(row, 6)->text().toInt();
+    c.enrolledCount = m_model->item(row, 7)->text().toInt();
     // teacherId 通过教师名匹配回填
     QString error;
     for (const auto &opt : TeacherService::options(&error)) {
         if (opt.second == c.teacherName) { c.teacherId = opt.first; break; }
     }
 
-    CourseDialog dialog(c, this);
+    CourseDialog dialog(c, 0, this);
     if (dialog.exec() != QDialog::Accepted)
         return;
     if (!CourseService::update(dialog.course(), &error)) {
@@ -193,7 +195,7 @@ void CourseManagementWidget::onDeleteClicked()
     const int row = m_table->currentIndex().row();
     const QString no = m_model->item(row, 0)->text();
     const QString name = m_model->item(row, 1)->text();
-    const int enrolled = m_model->item(row, 6)->text().toInt();
+    const int enrolled = m_model->item(row, 7)->text().toInt();
 
     const auto answer = QMessageBox::question(
         this, QStringLiteral("确认删除"),

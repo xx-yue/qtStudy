@@ -37,6 +37,28 @@ struct MyCourseRecord
     double score = 0;
 };
 
+/// 学生端"选课中心"记录
+struct GrabCourseRecord
+{
+    int courseId = 0;
+    QString courseNo;
+    QString courseName;
+    QString teacherName;
+    double credit = 0;
+    int hours = 0;
+    int capacity = 0;       ///< 课程容量
+    int enrolledCount = 0;  ///< 已选人数
+    bool selected = false;  ///< 当前学生是否已选修
+
+    bool full() const { return enrolledCount >= capacity; }
+    QString stateText() const
+    {
+        if (selected) return QStringLiteral("已选修");
+        if (full())   return QStringLiteral("已满");
+        return QStringLiteral("可抢");
+    }
+};
+
 class EnrollmentService
 {
 public:
@@ -63,4 +85,18 @@ public:
     static QList<MyCourseRecord> myCourses(int studentId,
                                            int page, int pageSize,
                                            int *total, QString *error);
+
+    /// 学生端"选课中心": 全部课程 + 容量/已选人数 + 当前学生是否已选
+    static QList<GrabCourseRecord> availableCourses(int studentId,
+                                                    int page, int pageSize,
+                                                    int *total, QString *error);
+
+    /**
+     * @brief 抢课 (事务 + 行锁, 防止并发抢课超过课程容量)
+     *
+     * 流程: BEGIN -> SELECT ... FOR UPDATE 锁定课程行 (同一课程的并发抢课在此排队)
+     *       -> 校验 enrolled_count < capacity -> INSERT -> COMMIT
+     * 成功后触发器联动: 选课人数 +1, 自动生成"期末/待录入"成绩记录
+     */
+    static bool grabCourse(int studentId, int courseId, QString *error);
 };
