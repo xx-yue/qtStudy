@@ -49,7 +49,7 @@ copy "deploy\deploy_notes.txt" "%PKG_DIR%\deploy_notes.txt" >nul
 
 echo [5/5] Dump live database ...
 if exist "%MYSQL_BIN%\mysqldump.exe" (
-    "%MYSQL_BIN%\mysqldump.exe" -u %DB_USER% -p%DB_PASS% --databases sms_db --default-character-set=utf8mb4 --add-drop-database --triggers > "%PKG_DIR%\dump.sql"
+    "%MYSQL_BIN%\mysqldump.exe" -u %DB_USER% -p%DB_PASS% --databases sms_db --default-character-set=utf8mb4 --add-drop-database --triggers > "%PKG_DIR%\dump.sql" 2>nul
     echo     dump.sql updated from live database.
 ) else (
     echo     mysqldump.exe not found, skip live dump (use sql\dump.sql in repo).

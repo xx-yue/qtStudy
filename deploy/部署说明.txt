@@ -17,7 +17,7 @@
 
 二、导入数据库 (一次性操作)
     打开命令行, 进入本目录, 执行:
-        mysql -u root -p < dump.sql
+        mysql -u root -p --default-character-set=utf8mb4 < dump.sql
     输入 root 密码后自动完成建库建表和全部数据导入。
     注意: dump.sql 含 DROP DATABASE, 会覆盖已有的 sms_db!
 
