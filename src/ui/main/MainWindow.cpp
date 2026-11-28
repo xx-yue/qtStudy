@@ -6,6 +6,7 @@
 #include <QStackedWidget>  // 创建右侧模块页面容器
 #include <QStatusBar>      // 底部状态栏显示当前用户信息
 
+#include "core/DatabaseManager.h"        // 状态栏显示实际数据库连接信息
 #include "ui/student/StudentManagementWidget.h"   // admin - 学生管理模块
 #include "ui/score/ScoreManagementWidget.h"       // admin/teacher/student - 成绩页面(按角色复用)
 #include "ui/teacher/TeacherManagementWidget.h"   // admin - 教师管理模块
@@ -66,8 +67,9 @@ MainWindow::MainWindow(const User &user, QWidget *parent)
         m_moduleList->setCurrentRow(0);
 
     statusBar()->showMessage(QStringLiteral(
-        "当前用户: %1 (%2)  |  数据库: sms_db@127.0.0.1:3306")
-        .arg(m_user.realName, m_user.roleText()));
+        "当前用户: %1 (%2)  |  数据库: %3")
+        .arg(m_user.realName, m_user.roleText(),
+             DatabaseManager::instance().connectionDescription()));
 }
 
 /**
