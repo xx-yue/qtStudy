@@ -4,6 +4,10 @@ build-*/
 cmake-build-*/
 out/
 CMakeFiles/
+.workbuddy/
+
+# ===== 发布包 (二进制产物, 通过 Gitee 发行版发布, 不进 git) =====
+release_package/
 
 # ===== CMake 生成文件 =====
 CMakeCache.txt
