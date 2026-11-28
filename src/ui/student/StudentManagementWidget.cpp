@@ -1,27 +1,31 @@
 #include "StudentManagementWidget.h"
 
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QInputDialog>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QComboBox>              // 年级筛选下拉框
+#include <QHBoxLayout>            // 各区块水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QInputDialog>           // 预留的输入对话框(未使用可移除)
+#include <QLabel>                 // 查询区字段标签
+#include <QLineEdit>              // 创建学号/姓名查询框
+#include <QMessageBox>            // 查询失败/增删改结果弹窗
+#include <QPushButton>            // 创建查询/增删改按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/StudentService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/student/StudentDialog.h"
+#include "services/StudentService.h"   // 学生查询/增删改业务
+#include "ui/common/PaginationBar.h"   // 公共分页组件
+#include "ui/student/StudentDialog.h"  // 新增/编辑学生表单
 
 namespace {
+// 表格列标题 (与 refresh() 填充顺序一致)
 constexpr const char *kHeaders[] = {
     "学号", "姓名", "性别", "班级", "年级", "电话", "入学日期"
 };
 }  // namespace
 
+/**
+ * @brief 构造学生管理页面: 搭建查询区/操作区/表格/分页栏并完成首次加载
+ */
 StudentManagementWidget::StudentManagementWidget(QWidget *parent)
     : QWidget(parent)
 {
@@ -118,6 +122,9 @@ StudentManagementWidget::StudentManagementWidget(QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 按当前查询条件 + 分页条页码查询并填充表格
+ */
 void StudentManagementWidget::refresh()
 {
     QString error;
@@ -153,6 +160,9 @@ void StudentManagementWidget::refresh()
     m_pager->setTotalCount(m_total);
 }
 
+/**
+ * @brief 取选中行学号 item 挂载的数据库 id (未选中返回 0)
+ */
 int StudentManagementWidget::selectedStudentId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -162,6 +172,9 @@ int StudentManagementWidget::selectedStudentId() const
     return first.data(Qt::UserRole).toInt();
 }
 
+/**
+ * @brief 选中行变化: 有选中才允许编辑/删除
+ */
 void StudentManagementWidget::onSelectionChanged()
 {
     const bool has = selectedStudentId() != 0;
@@ -169,11 +182,17 @@ void StudentManagementWidget::onSelectionChanged()
     m_deleteButton->setEnabled(has);
 }
 
+/**
+ * @brief 查询按钮/回车/年级切换: 跳回第 1 页 (分页条发出 pageChanged 刷新)
+ */
 void StudentManagementWidget::onSearchClicked()
 {
     m_pager->goTo(1);   // 总是发出 pageChanged, 已在第 1 页时也会刷新
 }
 
+/**
+ * @brief 重置按钮: 清空全部查询条件并回第 1 页
+ */
 void StudentManagementWidget::onResetClicked()
 {
     m_noEdit->clear();
@@ -182,6 +201,9 @@ void StudentManagementWidget::onResetClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 新增学生: 弹空表单, 保存成功后回第 1 页刷新
+ */
 void StudentManagementWidget::onAddClicked()
 {
     StudentDialog dialog(Student(), this);
@@ -199,6 +221,9 @@ void StudentManagementWidget::onAddClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 编辑学生: 从当前行取数据回填表单, 保存成功后刷新
+ */
 void StudentManagementWidget::onEditClicked()
 {
     // 从表格当前行取回完整数据
@@ -232,6 +257,9 @@ void StudentManagementWidget::onEditClicked()
     refresh();
 }
 
+/**
+ * @brief 删除学生: 二次确认(提示级联删除)后删除并刷新
+ */
 void StudentManagementWidget::onDeleteClicked()
 {
     const int id = selectedStudentId();

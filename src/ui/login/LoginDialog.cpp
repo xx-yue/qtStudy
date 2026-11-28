@@ -1,15 +1,18 @@
 #include "LoginDialog.h"
 
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QVBoxLayout>
+#include <QFormLayout>    // 用户名/密码两行的表单布局
+#include <QHBoxLayout>    // 按钮行的水平布局
+#include <QLabel>         // 窗口标题文字
+#include <QLineEdit>      // 创建用户名/密码输入框
+#include <QMessageBox>    // 登录失败弹窗提示
+#include <QPushButton>    // 登录/退出按钮
+#include <QVBoxLayout>    // 主垂直布局
 
-#include "services/UserService.h"
+#include "services/UserService.h"   // 登录校验(不直接操作数据库)
 
+/**
+ * @brief 构造登录窗口: 搭建标题/表单/按钮并连接信号
+ */
 LoginDialog::LoginDialog(QWidget *parent)
     : QDialog(parent)
 {
@@ -58,6 +61,9 @@ LoginDialog::LoginDialog(QWidget *parent)
     m_passwordEdit->setText(QStringLiteral("admin123"));
 }
 
+/**
+ * @brief 登录按钮/回车触发: 非空校验 -> UserService 校验 -> accept 关闭窗口
+ */
 void LoginDialog::onLoginClicked()
 {
     const QString username = m_usernameEdit->text().trimmed();

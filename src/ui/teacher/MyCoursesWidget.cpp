@@ -1,21 +1,24 @@
 #include "MyCoursesWidget.h"
 
-#include <QBrush>
-#include <QColor>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // 统计列着色
+#include <QColor>                 // 着色用的颜色值
+#include <QHBoxLayout>            // 操作区水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 概要信息标签
+#include <QMessageBox>            // 创建课程结果弹窗
+#include <QPushButton>            // 创建新建课程/名单按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/CourseService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/course/CourseDialog.h"
-#include "ui/teacher/CourseDetailDialog.h"
+#include "services/CourseService.h"   // 我的课程+统计查询, 新建课程
+#include "ui/common/PaginationBar.h"  // 公共分页组件
+#include "ui/course/CourseDialog.h"   // 新建课程表单(锁定授课教师)
+#include "ui/teacher/CourseDetailDialog.h"  // 选课/不及格名单对话框
 
+/**
+ * @brief 构造我的课程页面: 概要标签+新建课程按钮+统计表格+分页栏
+ */
 MyCoursesWidget::MyCoursesWidget(const User &user, QWidget *parent)
     : QWidget(parent)
     , m_user(user)
@@ -60,6 +63,7 @@ MyCoursesWidget::MyCoursesWidget(const User &user, QWidget *parent)
     mainLayout->addWidget(m_pager);
 
     connect(m_pager, &PaginationBar::pageChanged, this, [this] { refresh(); });
+    // 新建课程: 教师端锁定授课教师为自己, 创建成功后刷新
     connect(addCourseButton, &QPushButton::clicked, this, [this] {
         Course c;
         c.teacherId = m_user.refId;               // 新课程挂到自己名下
@@ -86,6 +90,9 @@ MyCoursesWidget::MyCoursesWidget(const User &user, QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 查询本人课程+成绩统计并填充表格 (平均分<70橙色, 不及格>0红色)
+ */
 void MyCoursesWidget::refresh()
 {
     QString error;
@@ -132,6 +139,9 @@ void MyCoursesWidget::refresh()
         "%1 老师, 您本学期共授课 %2 门").arg(m_user.realName).arg(m_total));
 }
 
+/**
+ * @brief 取选中行挂载的课程 id (未选中返回 0)
+ */
 int MyCoursesWidget::selectedCourseId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -139,6 +149,9 @@ int MyCoursesWidget::selectedCourseId() const
                ? index.siblingAtColumn(0).data(Qt::UserRole).toInt() : 0;
 }
 
+/**
+ * @brief 选中行变化: 有选中课程才允许查看名单
+ */
 void MyCoursesWidget::onSelectionChanged()
 {
     const bool has = selectedCourseId() != 0;
@@ -146,6 +159,9 @@ void MyCoursesWidget::onSelectionChanged()
     m_failButton->setEnabled(has);
 }
 
+/**
+ * @brief 查看选中课程的选课人员名单 (弹出名单对话框)
+ */
 void MyCoursesWidget::onViewEnrolledClicked()
 {
     const int row = m_table->currentIndex().row();
@@ -160,6 +176,9 @@ void MyCoursesWidget::onViewEnrolledClicked()
     dialog.exec();
 }
 
+/**
+ * @brief 查看选中课程的不及格名单 (弹出名单对话框)
+ */
 void MyCoursesWidget::onViewFailClicked()
 {
     const int row = m_table->currentIndex().row();

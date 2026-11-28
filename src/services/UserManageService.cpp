@@ -1,15 +1,19 @@
 #include "UserManageService.h"
 
-#include <QCryptographicHash>
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QCryptographicHash>   // 密码明文 SHA256 加密
+#include <QSqlDatabase>         // 取连接对象传给 QSqlQuery
+#include <QSqlQuery>            // 执行查询/增删改语句
+#include <QSqlError>            // 失败时回传数据库错误
+#include <QVariant>             // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -19,6 +23,7 @@ bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
     return false;
 }
 
+/// 用户名唯一索引冲突 → 翻译成友好提示
 QString friendlyError(const QString &what, const QSqlError &err)
 {
     if (err.text().contains(QLatin1String("Duplicate")))
@@ -26,12 +31,19 @@ QString friendlyError(const QString &what, const QSqlError &err)
     return what + QStringLiteral("失败: ") + err.text();
 }
 
+/**
+ * @brief 明文密码转 SHA256 十六进制 (与 MySQL SHA2(x,256) 结果一致)
+ */
 QString sha256(const QString &text)
 {
     return QString::fromLatin1(
         QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex());
 }
 
+/**
+ * @brief 从查询当前行读取用户实体
+ *        列序: id/用户名/姓名/角色/refId/status/创建时间/关联对象文本
+ */
 SysUserRecord readRow(QSqlQuery &q)
 {
     SysUserRecord u;
@@ -48,6 +60,9 @@ SysUserRecord readRow(QSqlQuery &q)
 
 }  // namespace
 
+/**
+ * @brief 分页条件查询用户列表 (关联对象文本由 CASE 子查询拼出)
+ */
 QList<SysUserRecord> UserManageService::query(const QString &keyword,
                                               const QString &role,
                                               int page, int pageSize,
@@ -106,6 +121,9 @@ QList<SysUserRecord> UserManageService::query(const QString &keyword,
     return result;
 }
 
+/**
+ * @brief 按角色列出可关联的人员选项 (teacher -> 教师表 / student -> 学生表)
+ */
 QList<QPair<int, QString>> UserManageService::personOptions(const QString &role,
                                                             QString *error)
 {
@@ -118,7 +136,7 @@ QList<QPair<int, QString>> UserManageService::personOptions(const QString &role,
         q.prepare(QStringLiteral(
             "SELECT id, CONCAT(student_no, '-', name) FROM student ORDER BY student_no"));
     } else {
-        return options;
+        return options;   // admin 不需要关联人员
     }
     if (!execAndCheck(&q, QStringLiteral("查询关联人员"), error))
         return options;
@@ -127,6 +145,9 @@ QList<QPair<int, QString>> UserManageService::personOptions(const QString &role,
     return options;
 }
 
+/**
+ * @brief 新增用户 (密码 SHA256 加密; admin 无需关联人员, ref_id 写 NULL)
+ */
 bool UserManageService::add(const QString &username, const QString &password,
                             const QString &realName, const QString &role,
                             int refId, QString *error)
@@ -149,6 +170,9 @@ bool UserManageService::add(const QString &username, const QString &password,
     return true;
 }
 
+/**
+ * @brief 编辑用户 (只改姓名/角色/关联人员, 用户名与密码不可改)
+ */
 bool UserManageService::update(int id, const QString &realName,
                                const QString &role, int refId, QString *error)
 {
@@ -168,6 +192,9 @@ bool UserManageService::update(int id, const QString &realName,
     return true;
 }
 
+/**
+ * @brief 重置密码 (新密码 SHA256 加密后写库)
+ */
 bool UserManageService::resetPassword(int id, const QString &newPassword, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -177,6 +204,9 @@ bool UserManageService::resetPassword(int id, const QString &newPassword, QStrin
     return execAndCheck(&q, QStringLiteral("重置密码"), error);
 }
 
+/**
+ * @brief 启用/禁用账号 (status: 1=启用, 0=禁用; 登录时校验)
+ */
 bool UserManageService::setStatus(int id, bool active, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -186,6 +216,9 @@ bool UserManageService::setStatus(int id, bool active, QString *error)
     return execAndCheck(&q, QStringLiteral("修改账号状态"), error);
 }
 
+/**
+ * @brief 删除用户 (界面层应禁止删除当前登录的 admin 自己)
+ */
 bool UserManageService::remove(int id, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());

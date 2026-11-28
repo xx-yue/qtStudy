@@ -1,13 +1,16 @@
 #include "TeacherDialog.h"
 
-#include <QComboBox>
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QVBoxLayout>
+#include <QComboBox>     // 创建性别下拉框
+#include <QFormLayout>   // 五行表单布局
+#include <QHBoxLayout>   // 按钮行的水平布局
+#include <QLineEdit>     // 创建工号/姓名/职称/电话输入框
+#include <QMessageBox>   // 校验失败弹窗提示
+#include <QPushButton>   // 保存/取消按钮
+#include <QVBoxLayout>   // 主垂直布局
 
+/**
+ * @brief 构造教师表单: 新增/编辑模式下回填初始值
+ */
 TeacherDialog::TeacherDialog(const Teacher &teacher, QWidget *parent)
     : QDialog(parent)
     , m_teacher(teacher)
@@ -50,6 +53,9 @@ TeacherDialog::TeacherDialog(const Teacher &teacher, QWidget *parent)
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
+/**
+ * @brief 保存前校验: 工号/姓名非空, 通过后回填实体并关闭窗口
+ */
 void TeacherDialog::onAccepted()
 {
     const QString no = m_noEdit->text().trimmed();

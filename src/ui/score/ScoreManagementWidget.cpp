@@ -1,23 +1,26 @@
 #include "ScoreManagementWidget.h"
 
-#include <QBrush>
-#include <QComboBox>
-#include <QColor>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // "待录入"文字红色前景
+#include <QComboBox>              // 创建课程/年级/考试/状态下拉框
+#include <QColor>                 // 着色用的颜色值
+#include <QHBoxLayout>            // 各区块水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 查询区字段标签
+#include <QLineEdit>              // 创建学号/姓名查询框
+#include <QMessageBox>            // 查询/保存失败弹窗
+#include <QPushButton>            // 创建查询/录入按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/ScoreService.h"
-#include "services/StudentService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/score/ScoreEditDialog.h"
+#include "services/ScoreService.h"    // 成绩查询/录入业务
+#include "services/StudentService.h"  // 年级下拉选项
+#include "ui/common/PaginationBar.h"  // 公共分页组件
+#include "ui/score/ScoreEditDialog.h" // 录入成绩对话框
 
+/**
+ * @brief 构造成绩页面: 按角色搭建查询区/表格, 加载课程与年级选项并首次加载
+ */
 ScoreManagementWidget::ScoreManagementWidget(const User &user, QWidget *parent)
     : QWidget(parent)
     , m_user(user)
@@ -135,6 +138,9 @@ ScoreManagementWidget::ScoreManagementWidget(const User &user, QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 按当前条件 + 分页条页码查询成绩并填充表格 (待录入标红)
+ */
 void ScoreManagementWidget::refresh()
 {
     QString error;
@@ -177,6 +183,9 @@ void ScoreManagementWidget::refresh()
     m_pager->setTotalCount(m_total);
 }
 
+/**
+ * @brief 取选中行挂载的 score.id (未选中返回 0)
+ */
 int ScoreManagementWidget::selectedScoreId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -185,16 +194,25 @@ int ScoreManagementWidget::selectedScoreId() const
     return index.siblingAtColumn(0).data(Qt::UserRole).toInt();
 }
 
+/**
+ * @brief 选中行变化: 可编辑角色且有选中行时才允许录入
+ */
 void ScoreManagementWidget::onSelectionChanged()
 {
     m_editButton->setEnabled(m_canEdit && selectedScoreId() != 0);
 }
 
+/**
+ * @brief 查询按钮/回车/下拉切换: 跳回第 1 页 (分页条发出 pageChanged 刷新)
+ */
 void ScoreManagementWidget::onSearchClicked()
 {
     m_pager->goTo(1);   // 总是发出 pageChanged, 已在第 1 页时也会刷新
 }
 
+/**
+ * @brief 重置按钮: 清空全部查询条件并回第 1 页
+ */
 void ScoreManagementWidget::onResetClicked()
 {
     m_noEdit->clear();
@@ -206,6 +224,9 @@ void ScoreManagementWidget::onResetClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 录入成绩: 从当前行取记录回填对话框, 保存成功后刷新
+ */
 void ScoreManagementWidget::onEditClicked()
 {
     if (!m_canEdit)

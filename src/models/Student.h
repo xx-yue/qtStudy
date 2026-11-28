@@ -1,7 +1,7 @@
 #pragma once
 
-#include <QDate>
-#include <QString>
+#include <QDate>     // 入学日期字段类型
+#include <QString>   // 学号/姓名/班级/电话等文本字段类型
 
 /**
  * @brief 学生实体（对应 student 表, 含班级名称冗余展示）
@@ -15,7 +15,7 @@ struct Student
     int classId = 0;
     QString className;       ///< 仅查询展示用, 写库时以 classId 为准
     QString phone;
-    QDate enrollmentDate;
+    QDate enrollmentDate;    ///< 入学日期
 
     /// 由学号前四位推算年级, 如 2021001 -> "2021级"
     QString grade() const { return studentNo.left(4) + QStringLiteral("级"); }

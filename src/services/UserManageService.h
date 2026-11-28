@@ -1,9 +1,9 @@
 #pragma once
 
-#include <QList>
-#include <QString>
+#include <QList>   // 返回的用户/人员选项列表容器
+#include <QString> // 用户名/密码/错误信息等文本类型
 
-#include "models/SysUser.h"
+#include "models/SysUser.h"  // 本服务操作的系统用户实体
 
 /**
  * @brief 用户管理业务服务（业务逻辑层, 仅 admin 使用）
@@ -32,8 +32,9 @@ public:
     /// 重置密码 (password 为明文, 内部 SHA256)
     static bool resetPassword(int id, const QString &newPassword, QString *error);
 
-    /// 启用/禁用
+    /// 启用/禁用账号 (禁用后该用户无法登录)
     static bool setStatus(int id, bool active, QString *error);
 
+    /// 删除用户 (应禁止删除当前登录的 admin 自己)
     static bool remove(int id, QString *error);
 };

@@ -1,18 +1,21 @@
 #include "MyEnrollmentsWidget.h"
 
-#include <QBrush>
-#include <QColor>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QMessageBox>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // 成绩列着色
+#include <QColor>                 // 着色用的颜色值
+#include <QHBoxLayout>            // (未使用的水平布局预留)
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 概要信息标签
+#include <QMessageBox>            // 查询失败弹窗
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/EnrollmentService.h"
-#include "ui/common/PaginationBar.h"
+#include "services/EnrollmentService.h"   // 我的选课查询
+#include "ui/common/PaginationBar.h"      // 公共分页组件
 
+/**
+ * @brief 构造我的选课页面: 概要标签+课程表格+分页栏, 完成首次加载
+ */
 MyEnrollmentsWidget::MyEnrollmentsWidget(const User &user, QWidget *parent)
     : QWidget(parent)
     , m_user(user)
@@ -48,6 +51,9 @@ MyEnrollmentsWidget::MyEnrollmentsWidget(const User &user, QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 查询本人选课课程并填充表格 (待录入灰色/不及格红色), 汇总学分与成绩
+ */
 void MyEnrollmentsWidget::refresh()
 {
     QString error;

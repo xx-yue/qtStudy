@@ -1,16 +1,19 @@
 #include "ScoreEditDialog.h"
 
-#include <QDateEdit>
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QRegularExpression>
-#include <QRegularExpressionValidator>
-#include <QVBoxLayout>
+#include <QDateEdit>                   // 创建考试日期控件
+#include <QFormLayout>                 // 两行表单布局
+#include <QHBoxLayout>                 // 按钮行的水平布局
+#include <QLabel>                      // 学生/课程上下文说明
+#include <QLineEdit>                   // 创建分数输入框
+#include <QMessageBox>                 // 分数校验失败弹窗
+#include <QPushButton>                 // 保存/取消按钮
+#include <QRegularExpression>          // 分数输入正则
+#include <QRegularExpressionValidator> // 限制只能输入数字和小数点
+#include <QVBoxLayout>                 // 主垂直布局
 
+/**
+ * @brief 构造录入窗口: 显示学生/课程上下文, 回填已有成绩, 限制输入格式
+ */
 ScoreEditDialog::ScoreEditDialog(const ScoreRecord &record, QWidget *parent)
     : QDialog(parent)
     , m_record(record)
@@ -60,6 +63,9 @@ ScoreEditDialog::ScoreEditDialog(const ScoreRecord &record, QWidget *parent)
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
+/**
+ * @brief 保存前校验: 分数 0~100 (留空=清空成绩恢复待录入), 通过后关闭窗口
+ */
 void ScoreEditDialog::onAccepted()
 {
     const QString text = m_valueEdit->text().trimmed();

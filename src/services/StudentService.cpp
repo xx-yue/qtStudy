@@ -1,19 +1,24 @@
 #include "StudentService.h"
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QSqlDatabase>   // 取连接对象传给 QSqlQuery
+#include <QSqlQuery>      // 执行查询/增删改语句
+#include <QSqlError>      // 失败时回传数据库错误
+#include <QVariant>       // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/** WHERE 条件拼装结果: 条件串 + 对应的绑定值序列 */
 struct Where {
     QString sql;          ///< 不含 WHERE 关键字的条件串, 空串表示无条件
     QVariantList binds;   ///< 与 sql 中 ? 一一对应的绑定值
 };
 
+/**
+ * @brief 按筛选条件拼装 WHERE 子句 (学号/姓名模糊 + 年级精确)
+ * @return 条件串与绑定值 (可能为空 = 无条件)
+ */
 Where buildWhere(const QString &noKeyword, const QString &nameKeyword,
                  const QString &grade)
 {
@@ -36,6 +41,10 @@ Where buildWhere(const QString &noKeyword, const QString &nameKeyword,
     return w;
 }
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -55,6 +64,9 @@ QString friendlyError(const QString &what, const QSqlError &err)
 
 }  // namespace
 
+/**
+ * @brief 分页条件查询学生列表 (总数 + 当前页数据两次查询)
+ */
 QList<Student> StudentService::query(const QString &noKeyword,
                                      const QString &nameKeyword,
                                      const QString &grade,
@@ -107,6 +119,10 @@ QList<Student> StudentService::query(const QString &noKeyword,
     return result;
 }
 
+/**
+ * @brief 年级下拉选项: 从学号前四位去重得到
+ * @return ["2021级", "2022级", ...]
+ */
 QStringList StudentService::gradeOptions(QString *error)
 {
     QStringList grades;
@@ -120,6 +136,9 @@ QStringList StudentService::gradeOptions(QString *error)
     return grades;
 }
 
+/**
+ * @brief 班级下拉选项 (id, 班级名), 供新增/编辑学生对话框使用
+ */
 QList<QPair<int, QString>> StudentService::classOptions(QString *error)
 {
     QList<QPair<int, QString>> options;
@@ -132,6 +151,9 @@ QList<QPair<int, QString>> StudentService::classOptions(QString *error)
     return options;
 }
 
+/**
+ * @brief 新增学生 (INSERT, 学号重复时返回友好提示)
+ */
 bool StudentService::add(const Student &s, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -152,6 +174,9 @@ bool StudentService::add(const Student &s, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键更新学生全部可编辑字段
+ */
 bool StudentService::update(const Student &s, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -173,6 +198,9 @@ bool StudentService::update(const Student &s, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键删除学生 (选课/成绩记录由外键级联删除)
+ */
 bool StudentService::remove(int id, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());

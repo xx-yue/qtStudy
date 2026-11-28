@@ -1,10 +1,13 @@
 #include "PaginationBar.h"
 
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QLabel>
-#include <QPushButton>
+#include <QComboBox>     // 创建每页条数下拉框
+#include <QHBoxLayout>   // 组件整体水平布局
+#include <QLabel>        // 页码信息与"每页/条"文字
+#include <QPushButton>   // 创建四个翻页按钮
 
+/**
+ * @brief 构造分页栏: 创建按钮/下拉框/标签, 组布局并连接信号
+ */
 PaginationBar::PaginationBar(QWidget *parent)
     : QWidget(parent)
 {
@@ -45,11 +48,17 @@ PaginationBar::PaginationBar(QWidget *parent)
     });
 }
 
+/**
+ * @brief 计算最大页码 (总条数按每页条数向上取整, 至少 1)
+ */
 int PaginationBar::maxPage() const
 {
     return qMax(1, (m_total + m_pageSize - 1) / m_pageSize);
 }
 
+/**
+ * @brief 跳转到指定页 (越界自动收敛; 总是发出 pageChanged 驱动页面刷新)
+ */
 void PaginationBar::goTo(int page)
 {
     m_page = qBound(1, page, maxPage());
@@ -57,6 +66,9 @@ void PaginationBar::goTo(int page)
     emit pageChanged(m_page);
 }
 
+/**
+ * @brief 页面查询后回填总记录数; 页码越界时收敛到最后一页并重发 pageChanged
+ */
 void PaginationBar::setTotalCount(int total)
 {
     m_total = total;
@@ -69,6 +81,9 @@ void PaginationBar::setTotalCount(int total)
     updateWidgets();
 }
 
+/**
+ * @brief 刷新页码文案与四个翻页按钮的可用状态
+ */
 void PaginationBar::updateWidgets()
 {
     m_infoLabel->setText(QStringLiteral("共 %1 条  第 %2/%3 页")

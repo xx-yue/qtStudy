@@ -1,24 +1,25 @@
 #include "UserManagementWidget.h"
 
-#include <QBrush>
-#include <QColor>
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QInputDialog>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // 禁用账号红色前景
+#include <QColor>                 // 着色用的颜色值
+#include <QComboBox>              // 创建角色筛选下拉
+#include <QHBoxLayout>            // 各区块水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QInputDialog>           // 重置密码的密码输入对话框
+#include <QLabel>                 // 查询区字段标签
+#include <QLineEdit>              // 创建关键字查询框
+#include <QMessageBox>            // 操作结果弹窗与删除确认
+#include <QPushButton>            // 创建查询/操作按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/UserManageService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/user/UserDialog.h"
+#include "services/UserManageService.h"   // 用户查询/增删改/重置密码/启停业务
+#include "ui/common/PaginationBar.h"      // 公共分页组件
+#include "ui/user/UserDialog.h"           // 新增/编辑用户表单
 
 namespace {
+/// 角色英文标识转中文显示名
 QString roleDisplay(const QString &role)
 {
     if (role == QLatin1String("admin"))   return QStringLiteral("管理员");
@@ -27,6 +28,9 @@ QString roleDisplay(const QString &role)
 }
 }  // namespace
 
+/**
+ * @brief 构造用户管理页面: 搭建查询区/操作区/表格/分页栏并完成首次加载
+ */
 UserManagementWidget::UserManagementWidget(const SysUserRecord &currentUser,
                                            QWidget *parent)
     : QWidget(parent)
@@ -120,6 +124,9 @@ UserManagementWidget::UserManagementWidget(const SysUserRecord &currentUser,
     refresh();
 }
 
+/**
+ * @brief 按当前条件 + 分页条页码查询用户并填充表格 (禁用账号整行标红)
+ */
 void UserManagementWidget::refresh()
 {
     QString error;
@@ -156,6 +163,9 @@ void UserManagementWidget::refresh()
     m_pager->setTotalCount(m_total);
 }
 
+/**
+ * @brief 取选中行挂载的数据库 id (未选中返回 0)
+ */
 int UserManagementWidget::selectedUserId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -163,11 +173,17 @@ int UserManagementWidget::selectedUserId() const
                ? index.siblingAtColumn(0).data(Qt::UserRole).toInt() : 0;
 }
 
+/**
+ * @brief 角色英文标识转中文显示名
+ */
 QString UserManagementWidget::roleText(const QString &role) const
 {
     return roleDisplay(role);
 }
 
+/**
+ * @brief 选中行变化: 切换按钮文案(禁用/启用), 自己不能禁用/删除自己
+ */
 void UserManagementWidget::onSelectionChanged()
 {
     const bool has = selectedUserId() != 0;
@@ -186,8 +202,14 @@ void UserManagementWidget::onSelectionChanged()
     }
 }
 
+/**
+ * @brief 查询按钮/回车/角色切换: 跳回第 1 页 (分页条发出 pageChanged 刷新)
+ */
 void UserManagementWidget::onSearchClicked() { m_pager->goTo(1); }
 
+/**
+ * @brief 重置按钮: 清空查询条件并回第 1 页
+ */
 void UserManagementWidget::onResetClicked()
 {
     m_keywordEdit->clear();
@@ -195,6 +217,9 @@ void UserManagementWidget::onResetClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 新增用户: 弹空表单, 保存成功(密码 SHA256 加密)后回第 1 页刷新
+ */
 void UserManagementWidget::onAddClicked()
 {
     UserDialog dialog(SysUserRecord(), this);
@@ -213,6 +238,9 @@ void UserManagementWidget::onAddClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 编辑用户: 从当前行取数据回填表单, 保存成功后刷新
+ */
 void UserManagementWidget::onEditClicked()
 {
     const int row = m_table->currentIndex().row();
@@ -244,6 +272,9 @@ void UserManagementWidget::onEditClicked()
     refresh();
 }
 
+/**
+ * @brief 重置密码: 弹密码输入框, 非空校验后 SHA256 加密写库
+ */
 void UserManagementWidget::onResetPwdClicked()
 {
     const int id = selectedUserId();
@@ -272,13 +303,15 @@ void UserManagementWidget::onResetPwdClicked()
                              QStringLiteral("密码已重置 (SHA256 加密存储)"));
 }
 
+/**
+ * @brief 启用/禁用切换: 状态取反后写库并刷新 (自己不可禁用)
+ */
 void UserManagementWidget::onToggleStatusClicked()
 {
     const int id = selectedUserId();
     if (id == 0)
         return;
     const int row = m_table->currentIndex().row();
-    const QString username = m_model->item(row, 0)->text();
     const bool active = m_model->item(row, 4)->text() == QStringLiteral("启用");
 
     QString error;
@@ -289,6 +322,9 @@ void UserManagementWidget::onToggleStatusClicked()
     refresh();
 }
 
+/**
+ * @brief 删除用户: 二次确认后删除并刷新 (自己不可删除)
+ */
 void UserManagementWidget::onDeleteClicked()
 {
     const int id = selectedUserId();

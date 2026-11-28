@@ -1,19 +1,22 @@
 #include "TeacherManagementWidget.h"
 
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QHBoxLayout>            // 各区块水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 查询区字段标签
+#include <QLineEdit>              // 创建工号/姓名查询框
+#include <QMessageBox>            // 查询失败/结果弹窗与删除确认
+#include <QPushButton>            // 创建查询/增删改按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/TeacherService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/teacher/TeacherDialog.h"
+#include "services/TeacherService.h"   // 教师查询/增删改业务
+#include "ui/common/PaginationBar.h"   // 公共分页组件
+#include "ui/teacher/TeacherDialog.h"  // 新增/编辑教师表单
 
+/**
+ * @brief 构造教师管理页面: 搭建查询区/操作区/表格/分页栏并完成首次加载
+ */
 TeacherManagementWidget::TeacherManagementWidget(QWidget *parent)
     : QWidget(parent)
 {
@@ -94,6 +97,9 @@ TeacherManagementWidget::TeacherManagementWidget(QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 按当前查询条件 + 分页条页码查询并填充表格
+ */
 void TeacherManagementWidget::refresh()
 {
     QString error;
@@ -122,6 +128,9 @@ void TeacherManagementWidget::refresh()
     m_pager->setTotalCount(m_total);
 }
 
+/**
+ * @brief 取选中行挂载的数据库 id (未选中返回 0)
+ */
 int TeacherManagementWidget::selectedTeacherId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -129,6 +138,9 @@ int TeacherManagementWidget::selectedTeacherId() const
                ? index.siblingAtColumn(0).data(Qt::UserRole).toInt() : 0;
 }
 
+/**
+ * @brief 选中行变化: 有选中才允许编辑/删除
+ */
 void TeacherManagementWidget::onSelectionChanged()
 {
     const bool has = selectedTeacherId() != 0;
@@ -136,8 +148,14 @@ void TeacherManagementWidget::onSelectionChanged()
     m_deleteButton->setEnabled(has);
 }
 
+/**
+ * @brief 查询按钮/回车: 跳回第 1 页 (分页条发出 pageChanged 刷新)
+ */
 void TeacherManagementWidget::onSearchClicked() { m_pager->goTo(1); }
 
+/**
+ * @brief 重置按钮: 清空查询条件并回第 1 页
+ */
 void TeacherManagementWidget::onResetClicked()
 {
     m_noEdit->clear();
@@ -145,6 +163,9 @@ void TeacherManagementWidget::onResetClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 新增教师: 弹空表单, 保存成功后回第 1 页刷新
+ */
 void TeacherManagementWidget::onAddClicked()
 {
     TeacherDialog dialog(Teacher(), this);
@@ -158,6 +179,9 @@ void TeacherManagementWidget::onAddClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 编辑教师: 从当前行取数据回填表单, 保存成功后刷新
+ */
 void TeacherManagementWidget::onEditClicked()
 {
     const int row = m_table->currentIndex().row();
@@ -182,6 +206,9 @@ void TeacherManagementWidget::onEditClicked()
     refresh();
 }
 
+/**
+ * @brief 删除教师: 二次确认(课程变"未分配")后删除并刷新
+ */
 void TeacherManagementWidget::onDeleteClicked()
 {
     const int id = selectedTeacherId();

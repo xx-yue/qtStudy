@@ -1,14 +1,18 @@
 #include "EnrollmentService.h"
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QSqlDatabase>   // 取连接对象 + 抢课事务管理
+#include <QSqlQuery>      // 执行查询/增删改语句
+#include <QSqlError>      // 失败时回传数据库错误
+#include <QVariant>       // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -20,6 +24,9 @@ bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 
 }  // namespace
 
+/**
+ * @brief 某课程的选课学生列表 (先总数后当前页, 按学号排序)
+ */
 QList<EnrollmentRecord> EnrollmentService::enrolledList(int courseId,
                                                         int page, int pageSize,
                                                         int *total, QString *error)
@@ -61,6 +68,9 @@ QList<EnrollmentRecord> EnrollmentService::enrolledList(int courseId,
     return result;
 }
 
+/**
+ * @brief 未选某课程的学生列表 (NOT IN 子查询排除, 可按学号/姓名/年级过滤)
+ */
 QList<Student> EnrollmentService::notEnrolledList(int courseId,
                                                   const QString &noKeyword,
                                                   const QString &nameKeyword,
@@ -133,12 +143,18 @@ QList<Student> EnrollmentService::notEnrolledList(int courseId,
     return result;
 }
 
+/**
+ * @brief 选课 (管理端手动选课同样走事务抢课逻辑, 保证容量约束)
+ */
 bool EnrollmentService::enroll(int studentId, int courseId, QString *error)
 {
     // 管理端手动选课同样走事务抢课逻辑, 保证容量约束
     return grabCourse(studentId, courseId, error);
 }
 
+/**
+ * @brief 退课 (DELETE 选课记录; 触发器联动: 人数 -1, 删除成绩记录)
+ */
 bool EnrollmentService::withdraw(int scId, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -147,6 +163,9 @@ bool EnrollmentService::withdraw(int scId, QString *error)
     return execAndCheck(&q, QStringLiteral("退课"), error);
 }
 
+/**
+ * @brief 选课中心: 全部课程列表, EXISTS 子查询标记当前学生是否已选修
+ */
 QList<GrabCourseRecord> EnrollmentService::availableCourses(int studentId,
                                                             int page, int pageSize,
                                                             int *total, QString *error)
@@ -192,6 +211,13 @@ QList<GrabCourseRecord> EnrollmentService::availableCourses(int studentId,
     return result;
 }
 
+/**
+ * @brief 抢课核心: 事务 + FOR UPDATE 行锁防止并发超卖
+ *
+ * 流程: BEGIN -> 锁课程行(并发在此串行排队) -> 校验人数<容量
+ *       -> INSERT 选课(触发器联动) -> COMMIT
+ * 任何一步失败都 ROLLBACK, 保证人数与容量约束不被破坏
+ */
 bool EnrollmentService::grabCourse(int studentId, int courseId, QString *error)
 {
     QSqlDatabase db = DatabaseManager::instance().database();
@@ -246,6 +272,9 @@ bool EnrollmentService::grabCourse(int studentId, int courseId, QString *error)
     return true;
 }
 
+/**
+ * @brief 学生端"我的选课": 选课课程列表 + 授课教师 + 期末成绩(标量子查询)
+ */
 QList<MyCourseRecord> EnrollmentService::myCourses(int studentId,
                                                    int page, int pageSize,
                                                    int *total, QString *error)

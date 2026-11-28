@@ -1,10 +1,11 @@
 #pragma once
 
-#include <QList>
-#include <QString>
+#include <QDate>   // updateValue 的考试日期参数
+#include <QList>   // 返回的成绩/选项列表容器
+#include <QString> // 查询关键字/错误信息等文本类型
 
-#include "models/ScoreRecord.h"
-#include "models/User.h"
+#include "models/ScoreRecord.h"  // 本服务操作的成绩实体
+#include "models/User.h"         // 按登录角色限定数据范围
 
 /**
  * @brief 成绩业务服务（业务逻辑层, 不含 UI）
@@ -17,6 +18,7 @@
 class ScoreService
 {
 public:
+    /// 录入状态筛选枚举
     enum RecordStatus { All = 0, Pending = 1, Recorded = 2 };
 
     /// 分页条件查询; total 回填总数

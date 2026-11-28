@@ -1,20 +1,23 @@
 #include "CourseManagementWidget.h"
 
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QHBoxLayout>            // 各区块水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 查询区字段标签
+#include <QLineEdit>              // 创建关键字查询框
+#include <QMessageBox>            // 查询失败/结果弹窗与删除确认
+#include <QPushButton>            // 创建查询/增删改按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/CourseService.h"
-#include "services/TeacherService.h"
-#include "ui/common/PaginationBar.h"
-#include "ui/course/CourseDialog.h"
+#include "services/CourseService.h"   // 课程查询/增删改业务
+#include "services/TeacherService.h"  // 编辑时按教师名回填 teacherId
+#include "ui/common/PaginationBar.h"  // 公共分页组件
+#include "ui/course/CourseDialog.h"   // 新增/编辑课程表单
 
+/**
+ * @brief 构造课程管理页面: 搭建查询区/操作区/表格/分页栏并完成首次加载
+ */
 CourseManagementWidget::CourseManagementWidget(QWidget *parent)
     : QWidget(parent)
 {
@@ -89,6 +92,9 @@ CourseManagementWidget::CourseManagementWidget(QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 按关键字 + 分页条页码查询课程并填充表格
+ */
 void CourseManagementWidget::refresh()
 {
     QString error;
@@ -121,6 +127,9 @@ void CourseManagementWidget::refresh()
     m_pager->setTotalCount(m_total);
 }
 
+/**
+ * @brief 取选中行挂载的数据库 id (未选中返回 0)
+ */
 int CourseManagementWidget::selectedCourseId() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -128,6 +137,9 @@ int CourseManagementWidget::selectedCourseId() const
                ? index.siblingAtColumn(0).data(Qt::UserRole).toInt() : 0;
 }
 
+/**
+ * @brief 选中行变化: 有选中才允许编辑/删除
+ */
 void CourseManagementWidget::onSelectionChanged()
 {
     const bool has = selectedCourseId() != 0;
@@ -135,14 +147,23 @@ void CourseManagementWidget::onSelectionChanged()
     m_deleteButton->setEnabled(has);
 }
 
+/**
+ * @brief 查询按钮/回车: 跳回第 1 页 (分页条发出 pageChanged 刷新)
+ */
 void CourseManagementWidget::onSearchClicked() { m_pager->goTo(1); }
 
+/**
+ * @brief 重置按钮: 清空查询条件并回第 1 页
+ */
 void CourseManagementWidget::onResetClicked()
 {
     m_keywordEdit->clear();
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 新增课程: 弹空表单(admin 可选授课教师), 保存成功后回第 1 页刷新
+ */
 void CourseManagementWidget::onAddClicked()
 {
     CourseDialog dialog(Course(), 0, this);
@@ -156,6 +177,9 @@ void CourseManagementWidget::onAddClicked()
     m_pager->goTo(1);
 }
 
+/**
+ * @brief 编辑课程: 从当前行取数据回填表单, 保存成功后刷新
+ */
 void CourseManagementWidget::onEditClicked()
 {
     const int row = m_table->currentIndex().row();
@@ -187,6 +211,9 @@ void CourseManagementWidget::onEditClicked()
     refresh();
 }
 
+/**
+ * @brief 删除课程: 二次确认(提示级联删除选课与成绩)后删除并刷新
+ */
 void CourseManagementWidget::onDeleteClicked()
 {
     const int id = selectedCourseId();

@@ -1,7 +1,7 @@
 #pragma once
 
-#include <QDate>
-#include <QString>
+#include <QDate>     // 考试日期字段类型
+#include <QString>   // 学号/姓名/课程名等文本字段类型
 
 /**
  * @brief 成绩记录实体（score 表 + 关联学生/课程信息）

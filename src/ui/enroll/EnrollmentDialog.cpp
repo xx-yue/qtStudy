@@ -1,19 +1,22 @@
 #include "EnrollmentDialog.h"
 
-#include <QComboBox>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QComboBox>              // 年级筛选下拉框
+#include <QHBoxLayout>            // 查询区/按钮区水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 人数统计标签
+#include <QLineEdit>              // 创建学号/姓名查询框
+#include <QMessageBox>            // 查询失败/未选中提示
+#include <QPushButton>            // 查询/确认选课/取消按钮
+#include <QStandardItemModel>     // 创建列表数据模型
+#include <QTableView>             // 创建学生列表表格
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/EnrollmentService.h"
-#include "services/StudentService.h"
+#include "services/EnrollmentService.h"   // 查询未选课学生
+#include "services/StudentService.h"      // 年级下拉选项
 
+/**
+ * @brief 构造添加选课对话框: 搭建搜索区/学生列表并完成首次加载
+ */
 EnrollmentDialog::EnrollmentDialog(int courseId, QWidget *parent)
     : QDialog(parent)
     , m_courseId(courseId)
@@ -84,6 +87,9 @@ EnrollmentDialog::EnrollmentDialog(int courseId, QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 查询未选该课程的学生并填充列表 (前 100 条)
+ */
 void EnrollmentDialog::refresh()
 {
     int total = 0;
@@ -113,8 +119,14 @@ void EnrollmentDialog::refresh()
                               .arg(total));
 }
 
+/**
+ * @brief 查询按钮: 按当前条件重新搜索
+ */
 void EnrollmentDialog::onSearchClicked() { refresh(); }
 
+/**
+ * @brief 确认选课: 必须先选中一名学生, 取其 id 后关闭窗口
+ */
 void EnrollmentDialog::onAcceptClicked()
 {
     const QModelIndex index = m_table->currentIndex();

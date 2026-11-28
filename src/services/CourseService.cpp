@@ -1,14 +1,18 @@
 #include "CourseService.h"
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QSqlDatabase>   // 取连接对象传给 QSqlQuery
+#include <QSqlQuery>      // 执行查询/增删改语句
+#include <QSqlError>      // 失败时回传数据库错误
+#include <QVariant>       // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -18,6 +22,7 @@ bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
     return false;
 }
 
+/// 课程编号唯一索引冲突 → 翻译成友好提示
 QString friendlyError(const QString &what, const QSqlError &err)
 {
     if (err.text().contains(QLatin1String("Duplicate")))
@@ -25,6 +30,10 @@ QString friendlyError(const QString &what, const QSqlError &err)
     return what + QStringLiteral("失败: ") + err.text();
 }
 
+/**
+ * @brief 从查询当前行读取课程实体
+ *        列序: id/编号/名称/学分/学时/教师id/教师名/学期/已选人数/容量
+ */
 Course readRow(QSqlQuery &q)
 {
     Course c;
@@ -43,6 +52,9 @@ Course readRow(QSqlQuery &q)
 
 }  // namespace
 
+/**
+ * @brief 分页查询课程列表, keyword 同时匹配编号与名称 (先总数后当前页)
+ */
 QList<Course> CourseService::query(const QString &keyword,
                                    int page, int pageSize,
                                    int *total, QString *error)
@@ -86,6 +98,9 @@ QList<Course> CourseService::query(const QString &keyword,
     return result;
 }
 
+/**
+ * @brief 查询某教师授课的课程 (基础版, 不含成绩统计)
+ */
 QList<Course> CourseService::queryByTeacher(int teacherId,
                                             int page, int pageSize,
                                             int *total, QString *error)
@@ -120,6 +135,10 @@ QList<Course> CourseService::queryByTeacher(int teacherId,
     return result;
 }
 
+/**
+ * @brief 查询某教师授课的课程 + 每门课的平均分/不及格人数
+ *        (两个标量子查询: AVG(score_value) 与 COUNT(score_value<60))
+ */
 QList<CourseStat> CourseService::queryByTeacherWithStats(int teacherId,
                                                          int page, int pageSize,
                                                          int *total, QString *error)
@@ -174,6 +193,9 @@ QList<CourseStat> CourseService::queryByTeacherWithStats(int teacherId,
     return result;
 }
 
+/**
+ * @brief 新增课程 (INSERT, teacher_id 为 0 时写 NULL 表示未分配)
+ */
 bool CourseService::add(const Course &c, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -195,6 +217,9 @@ bool CourseService::add(const Course &c, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键更新课程全部可编辑字段 (含容量)
+ */
 bool CourseService::update(const Course &c, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -217,6 +242,9 @@ bool CourseService::update(const Course &c, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键删除课程 (选课/成绩记录由外键级联删除)
+ */
 bool CourseService::remove(int id, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());

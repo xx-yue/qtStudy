@@ -1,14 +1,18 @@
 #include "ScoreService.h"
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QSqlDatabase>   // 取连接对象传给 QSqlQuery
+#include <QSqlQuery>      // 执行查询/更新语句
+#include <QSqlError>      // 失败时回传数据库错误
+#include <QVariant>       // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -20,6 +24,12 @@ bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 
 }  // namespace
 
+/**
+ * @brief 分页条件查询成绩 (先查总数再查当前页)
+ *
+ * 角色数据范围: teacher 仅本人课程, student 仅本人, admin 不限。
+ * 别名约定: sc=score, s=student, c=course, cl=class
+ */
 QList<ScoreRecord> ScoreService::query(const User &user,
                                        const QString &noKeyword,
                                        const QString &nameKeyword,
@@ -129,6 +139,10 @@ QList<ScoreRecord> ScoreService::query(const User &user,
     return result;
 }
 
+/**
+ * @brief 课程下拉选项, 按角色过滤:
+ *        admin 全部 / teacher 本人授课 / student 本人已选
+ */
 QList<QPair<int, QString>> ScoreService::courseOptions(const User &user, QString *error)
 {
     QList<QPair<int, QString>> options;
@@ -155,6 +169,9 @@ QList<QPair<int, QString>> ScoreService::courseOptions(const User &user, QString
     return options;
 }
 
+/**
+ * @brief 录入/修改成绩 (UPDATE); hasValue=false 时写 NULL 恢复"待录入"
+ */
 bool ScoreService::updateValue(int scoreId, bool hasValue, double value,
                                const QDate &examDate, QString *error)
 {
@@ -167,6 +184,9 @@ bool ScoreService::updateValue(int scoreId, bool hasValue, double value,
     return execAndCheck(&q, QStringLiteral("保存成绩"), error);
 }
 
+/**
+ * @brief 某课程的不及格名单 (<60 分, 含期中/期末/补考), 按分数升序
+ */
 QList<ScoreRecord> ScoreService::failList(int courseId, QString *error)
 {
     QList<ScoreRecord> result;

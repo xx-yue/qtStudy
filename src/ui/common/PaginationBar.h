@@ -1,10 +1,10 @@
 #pragma once
 
-#include <QWidget>
+#include <QWidget>   // 本类继承 QWidget(可嵌入任意页面的公共部件)
 
-class QComboBox;
-class QLabel;
-class QPushButton;
+class QComboBox;      // 前向声明: 每页条数下拉框
+class QLabel;         // 前向声明: 页码信息标签
+class QPushButton;    // 前向声明: 翻页按钮
 
 /**
  * @brief 通用分页栏组件（界面层公共部件）
@@ -21,9 +21,13 @@ class PaginationBar : public QWidget
     Q_OBJECT
 
 public:
+    /// 构造分页栏 (搭建按钮/标签/下拉框并连接信号)
     explicit PaginationBar(QWidget *parent = nullptr);
 
+    /// 当前页码 (页面查询时取用)
     int page() const { return m_page; }
+
+    /// 当前每页条数 (页面查询时取用)
     int pageSize() const { return m_pageSize; }
 
     /// 跳转到指定页 (总是发出 pageChanged, 即使页码没变, 便于页面强制刷新)
@@ -36,17 +40,20 @@ signals:
     void pageChanged(int page);           ///< 页码或每页条数变化时发出
 
 private:
+    /// 计算最大页码 (至少 1)
     int maxPage() const;
+
+    /// 刷新页码文案与按钮可用状态
     void updateWidgets();
 
     QLabel *m_infoLabel;                  ///< "共 X 条  第 Y/Z 页"
     QComboBox *m_sizeCombo;               ///< 每页条数
-    QPushButton *m_firstButton;
-    QPushButton *m_prevButton;
-    QPushButton *m_nextButton;
-    QPushButton *m_lastButton;
+    QPushButton *m_firstButton;           ///< 首页按钮
+    QPushButton *m_prevButton;            ///< 上一页按钮
+    QPushButton *m_nextButton;            ///< 下一页按钮
+    QPushButton *m_lastButton;            ///< 末页按钮
 
-    int m_page = 1;
-    int m_pageSize = 10;
-    int m_total = 0;
+    int m_page = 1;                       ///< 当前页码
+    int m_pageSize = 10;                  ///< 当前每页条数
+    int m_total = 0;                      ///< 最近一次回填的总记录数
 };

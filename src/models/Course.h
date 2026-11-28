@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QString>
+#include <QString>   // 课程编号/名称/学期等文本字段类型
 
 /**
  * @brief 课程实体（course 表, 含授课教师名冗余展示）

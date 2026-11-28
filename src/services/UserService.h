@@ -1,8 +1,7 @@
 #pragma once
 
-#include <QString>
-
-#include "models/User.h"
+#include <QString>        // 登录名/密码/错误信息等文本类型
+#include "models/User.h"  // 登录成功后回填的 User 实体
 
 /**
  * @brief 用户认证服务（业务逻辑层，不含任何 UI）

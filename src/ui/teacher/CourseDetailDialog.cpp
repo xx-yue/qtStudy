@@ -1,17 +1,20 @@
 #include "CourseDetailDialog.h"
 
-#include <QBrush>
-#include <QColor>
-#include <QHeaderView>
-#include <QLabel>
-#include <QMessageBox>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // 不及格分数红色前景
+#include <QColor>                 // 着色用的颜色值
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 人数统计标签
+#include <QMessageBox>            // 查询失败弹窗
+#include <QStandardItemModel>     // 创建名单表格数据模型
+#include <QTableView>             // 创建名单表格视图
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/EnrollmentService.h"
-#include "services/ScoreService.h"
+#include "services/EnrollmentService.h"   // 选课人员名单数据
+#include "services/ScoreService.h"        // 不及格名单数据
 
+/**
+ * @brief 构造名单对话框: 按模式加载选课名单或不及格名单
+ */
 CourseDetailDialog::CourseDetailDialog(const Course &course, Mode mode,
                                        QWidget *parent)
     : QDialog(parent)
@@ -45,6 +48,9 @@ CourseDetailDialog::CourseDetailDialog(const Course &course, Mode mode,
         loadFailList();
 }
 
+/**
+ * @brief 加载选课人员名单 (学号/姓名/班级/选课日期, 最多 200 条)
+ */
 void CourseDetailDialog::loadEnrolledList()
 {
     QString error;
@@ -73,6 +79,9 @@ void CourseDetailDialog::loadEnrolledList()
                              .arg(total));
 }
 
+/**
+ * @brief 加载不及格名单 (<60 分, 分数红色, 无人不及格时给出提示)
+ */
 void CourseDetailDialog::loadFailList()
 {
     QString error;

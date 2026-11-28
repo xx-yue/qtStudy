@@ -1,9 +1,9 @@
 #pragma once
 
-#include <QList>
-#include <QString>
+#include <QList>   // 返回的学生列表容器
+#include <QString> // 查询关键字/年级/错误信息等文本类型
 
-#include "models/Student.h"
+#include "models/Student.h"  // 本服务操作的学生实体
 
 /**
  * @brief 学生业务服务（业务逻辑层, 不含 UI）
@@ -26,7 +26,12 @@ public:
     /// 班级下拉选项 (id, 班级名), 供新增/编辑对话框使用
     static QList<QPair<int, QString>> classOptions(QString *error);
 
+    /// 新增学生 (学号唯一索引冲突时返回友好提示)
     static bool add(const Student &s, QString *error);
+
+    /// 按主键更新学生信息
     static bool update(const Student &s, QString *error);
+
+    /// 按主键删除学生 (选课/成绩记录由外键级联删除)
     static bool remove(int id, QString *error);
 };

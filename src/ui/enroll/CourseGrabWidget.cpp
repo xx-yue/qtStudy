@@ -1,19 +1,22 @@
 #include "CourseGrabWidget.h"
 
-#include <QBrush>
-#include <QColor>
-#include <QHBoxLayout>
-#include <QHeaderView>
-#include <QLabel>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QStandardItemModel>
-#include <QTableView>
-#include <QVBoxLayout>
+#include <QBrush>                 // 状态列着色
+#include <QColor>                 // 着色用的颜色值
+#include <QHBoxLayout>            // 操作区水平布局
+#include <QHeaderView>            // 表头列宽模式
+#include <QLabel>                 // 概要信息标签
+#include <QMessageBox>            // 抢课成功/失败弹窗
+#include <QPushButton>            // 创建抢课按钮
+#include <QStandardItemModel>     // 创建表格数据模型
+#include <QTableView>             // 创建课程列表表格
+#include <QVBoxLayout>            // 主垂直布局
 
-#include "services/EnrollmentService.h"
-#include "ui/common/PaginationBar.h"
+#include "services/EnrollmentService.h"   // 课程列表查询与事务抢课
+#include "ui/common/PaginationBar.h"      // 公共分页组件
 
+/**
+ * @brief 构造选课中心页面: 概要标签+课程列表+抢课按钮+分页栏
+ */
 CourseGrabWidget::CourseGrabWidget(const User &user, QWidget *parent)
     : QWidget(parent)
     , m_user(user)
@@ -66,6 +69,9 @@ CourseGrabWidget::CourseGrabWidget(const User &user, QWidget *parent)
     refresh();
 }
 
+/**
+ * @brief 查询全部课程并填充表格 (状态列着色: 已选修绿/已满红), 统计可抢数
+ */
 void CourseGrabWidget::refresh()
 {
     QString error;
@@ -111,6 +117,9 @@ void CourseGrabWidget::refresh()
         .arg(m_user.realName).arg(m_total).arg(available));
 }
 
+/**
+ * @brief 取选中行的状态 (0可抢 1已满 2已选修, 未选中 -1)
+ */
 int CourseGrabWidget::selectedRowState() const
 {
     const QModelIndex index = m_table->currentIndex();
@@ -119,6 +128,9 @@ int CourseGrabWidget::selectedRowState() const
     return m_model->item(index.row(), 0)->data(Qt::UserRole + 1).toInt();
 }
 
+/**
+ * @brief 抢课: 调用事务抢课逻辑, 成功提示, 失败弹原因并刷新人数状态
+ */
 void CourseGrabWidget::onGrabClicked()
 {
     const QModelIndex index = m_table->currentIndex();
@@ -149,6 +161,9 @@ void CourseGrabWidget::onGrabClicked()
     refresh();
 }
 
+/**
+ * @brief 选中行变化: 只有"可抢"状态的课程才能点抢课按钮
+ */
 void CourseGrabWidget::onSelectionChanged()
 {
     const int state = selectedRowState();

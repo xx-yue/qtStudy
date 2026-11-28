@@ -1,6 +1,6 @@
 #pragma once
 
-#include <QString>
+#include <QString>   // 用户名/姓名/角色/关联对象等文本字段类型
 
 /**
  * @brief 系统用户实体（sys_user 表）

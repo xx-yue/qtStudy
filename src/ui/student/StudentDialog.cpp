@@ -1,16 +1,19 @@
 #include "StudentDialog.h"
 
-#include <QComboBox>
-#include <QDateEdit>
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QVBoxLayout>
+#include <QComboBox>      // 创建性别/班级下拉框
+#include <QDateEdit>      // 创建入学日期控件
+#include <QFormLayout>    // 六行表单布局
+#include <QHBoxLayout>    // 按钮行的水平布局
+#include <QLineEdit>      // 创建学号/姓名/电话输入框
+#include <QMessageBox>    // 校验失败弹窗提示
+#include <QPushButton>    // 保存/取消按钮
+#include <QVBoxLayout>    // 主垂直布局
 
-#include "services/StudentService.h"
+#include "services/StudentService.h"   // 加载班级下拉选项
 
+/**
+ * @brief 构造学生表单: 新增/编辑模式下回填初始值, 加载班级选项
+ */
 StudentDialog::StudentDialog(const Student &student, QWidget *parent)
     : QDialog(parent)
     , m_student(student)
@@ -71,6 +74,9 @@ StudentDialog::StudentDialog(const Student &student, QWidget *parent)
     connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
 }
 
+/**
+ * @brief 保存前校验: 学号/姓名非空 + 学号格式, 通过后回填实体并关闭窗口
+ */
 void StudentDialog::onAccepted()
 {
     const QString no = m_noEdit->text().trimmed();

@@ -1,14 +1,18 @@
 #include "TeacherService.h"
 
-#include <QSqlDatabase>
-#include <QSqlQuery>
-#include <QSqlError>
-#include <QVariant>
+#include <QSqlDatabase>   // 取连接对象传给 QSqlQuery
+#include <QSqlQuery>      // 执行查询/增删改语句
+#include <QSqlError>      // 失败时回传数据库错误
+#include <QVariant>       // 绑定查询参数与读取字段值
 
-#include "core/DatabaseManager.h"
+#include "core/DatabaseManager.h"   // 获取全局数据库连接
 
 namespace {
 
+/**
+ * @brief 执行查询并统一回传错误信息
+ * @return 执行是否成功
+ */
 bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
 {
     if (query->exec())
@@ -18,6 +22,7 @@ bool execAndCheck(QSqlQuery *query, const QString &what, QString *error)
     return false;
 }
 
+/// 工号唯一索引冲突 → 翻译成友好提示
 QString friendlyError(const QString &what, const QSqlError &err)
 {
     if (err.text().contains(QLatin1String("Duplicate")))
@@ -25,6 +30,9 @@ QString friendlyError(const QString &what, const QSqlError &err)
     return what + QStringLiteral("失败: ") + err.text();
 }
 
+/**
+ * @brief 从查询当前行读取教师实体 (列序: id/工号/姓名/性别/职称/电话)
+ */
 Teacher readRow(QSqlQuery &q)
 {
     Teacher t;
@@ -39,6 +47,9 @@ Teacher readRow(QSqlQuery &q)
 
 }  // namespace
 
+/**
+ * @brief 分页条件查询教师列表 (先查总数再查当前页)
+ */
 QList<Teacher> TeacherService::query(const QString &noKeyword,
                                      const QString &nameKeyword,
                                      int page, int pageSize,
@@ -86,6 +97,9 @@ QList<Teacher> TeacherService::query(const QString &noKeyword,
     return result;
 }
 
+/**
+ * @brief 教师下拉选项 "工号-姓名", 供课程/用户对话框关联教师使用
+ */
 QList<QPair<int, QString>> TeacherService::options(QString *error)
 {
     QList<QPair<int, QString>> options;
@@ -99,6 +113,9 @@ QList<QPair<int, QString>> TeacherService::options(QString *error)
     return options;
 }
 
+/**
+ * @brief 新增教师 (INSERT, 工号重复时返回友好提示)
+ */
 bool TeacherService::add(const Teacher &t, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -118,6 +135,9 @@ bool TeacherService::add(const Teacher &t, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键更新教师全部可编辑字段
+ */
 bool TeacherService::update(const Teacher &t, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());
@@ -138,6 +158,9 @@ bool TeacherService::update(const Teacher &t, QString *error)
     return true;
 }
 
+/**
+ * @brief 按主键删除教师 (外键 SET NULL: 其课程授课教师变"未分配")
+ */
 bool TeacherService::remove(int id, QString *error)
 {
     QSqlQuery q(DatabaseManager::instance().database());

@@ -1,15 +1,18 @@
 #include "UserDialog.h"
 
-#include <QComboBox>
-#include <QFormLayout>
-#include <QHBoxLayout>
-#include <QLineEdit>
-#include <QMessageBox>
-#include <QPushButton>
-#include <QVBoxLayout>
+#include <QComboBox>     // 创建角色/关联对象下拉框
+#include <QFormLayout>   // 表单布局
+#include <QHBoxLayout>   // 按钮行的水平布局
+#include <QLineEdit>     // 创建用户名/密码/姓名输入框
+#include <QMessageBox>   // 校验失败弹窗提示
+#include <QPushButton>   // 保存/取消按钮
+#include <QVBoxLayout>   // 主垂直布局
 
-#include "services/UserManageService.h"
+#include "services/UserManageService.h"   // 加载关联人员选项
 
+/**
+ * @brief 构造用户表单: 新增/编辑模式回填, 角色切换联动关联人员
+ */
 UserDialog::UserDialog(const SysUserRecord &user, QWidget *parent)
     : QDialog(parent)
     , m_user(user)
@@ -72,6 +75,9 @@ UserDialog::UserDialog(const SysUserRecord &user, QWidget *parent)
     }
 }
 
+/**
+ * @brief 角色切换: 重新加载关联人员下拉并选中已关联的人员
+ */
 void UserDialog::onRoleChanged()
 {
     reloadPersonOptions();
@@ -84,6 +90,9 @@ void UserDialog::onRoleChanged()
     }
 }
 
+/**
+ * @brief 按当前角色加载关联人员下拉 (admin 无需关联, 禁用该下拉)
+ */
 void UserDialog::reloadPersonOptions()
 {
     m_personCombo->clear();
@@ -100,6 +109,9 @@ void UserDialog::reloadPersonOptions()
         m_personCombo->addItem(opt.second, opt.first);
 }
 
+/**
+ * @brief 保存前校验: 用户名/姓名非空 + 新增必须有初始密码, 通过后回填并关闭
+ */
 void UserDialog::onAccepted()
 {
     const QString username = m_usernameEdit->text().trimmed();
